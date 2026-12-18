@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Ncup.Core/Ncup.Core.csproj" />
+  <Project Path="ncup/ncup.csproj" />
+  <Project Path="NcupGui/NcupGui.csproj" />
+</Solution>

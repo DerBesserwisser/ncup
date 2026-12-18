@@ -1,0 +1,163 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:NcupGui"
+        x:Class="NcupGui.MainWindow"
+        x:DataType="local:MainViewModel"
+        Title="Nextcloud Uploader"
+        Icon="avares://NextcloudUploader/Assets/app.png"
+        Width="1100" Height="720" MinWidth="820" MinHeight="520"
+        WindowStartupLocation="CenterScreen"
+        DragDrop.AllowDrop="True">
+
+  <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="14">
+
+    <!-- Kopfzeile -->
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,12">
+      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <Image Source="avares://NextcloudUploader/Assets/app.png" Width="32" Height="32" />
+        <TextBlock Text="Nextcloud Uploader" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+      </StackPanel>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <TextBlock Classes="muted" Text="{Binding AccountText}" VerticalAlignment="Center" />
+        <Button Name="LoginButton" Content="Anmelden …" Click="OnLogin" />
+        <Button Content="⚙ Einstellungen" Click="OnSettings" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Hauptbereich -->
+    <Grid Grid.Row="1" ColumnDefinitions="340,12,*">
+
+      <!-- Zielordner -->
+      <Border Classes="card" Grid.Column="0">
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+          <TextBlock Classes="h" Text="Zielordner in der Nextcloud" />
+          <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,10,0,6">
+            <Button Content="⬆" ToolTip.Tip="Übergeordneter Ordner" Click="OnFolderUp" Margin="0,0,4,0" />
+            <TextBox Grid.Column="1" Name="PathBox" Text="{Binding CurrentFolder, Mode=OneWay}"
+                     ToolTip.Tip="Pfad eingeben und Enter drücken" KeyDown="OnPathKeyDown" />
+            <Button Grid.Column="2" Content="⟳" ToolTip.Tip="Neu laden" Click="OnFolderRefresh" Margin="4,0,0,0" />
+            <Button Grid.Column="3" Content="＋" ToolTip.Tip="Neuen Unterordner anlegen" Click="OnNewFolder" Margin="4,0,0,0" />
+          </Grid>
+          <TextBlock Grid.Row="2" Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6"
+                     Text="Doppelklick öffnet einen Ordner. Hochgeladen wird in den geöffneten Ordner." />
+          <Panel Grid.Row="3">
+            <ListBox Name="FolderList" ItemsSource="{Binding RemoteEntries}" DoubleTapped="OnFolderDoubleTapped"
+                     KeyDown="OnFolderKeyDown">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="local:RemoteEntry">
+                  <Grid ColumnDefinitions="Auto,*,Auto" Opacity="{Binding Opacity}">
+                    <PathIcon Data="{Binding Icon}" Width="16" Height="16" Margin="0,0,8,0"
+                              Foreground="{DynamicResource SystemAccentColor}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="2" Text="{Binding Info}" Classes="muted" FontSize="12" Margin="8,0,0,0" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoadingFolder}" VerticalAlignment="Top" />
+          </Panel>
+          <StackPanel Grid.Row="4" Margin="0,8,0,0" Spacing="4">
+            <TextBlock Text="{Binding FolderError}" Foreground="IndianRed" TextWrapping="Wrap"
+                       IsVisible="{Binding FolderError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Text="{Binding TargetText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Dateien -->
+      <Border Classes="card" Grid.Column="2">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="h" Text="Dateien zum Hochladen" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+              <Button Content="＋ Dateien …" Click="OnAddFiles" />
+              <Button Content="＋ Ordner …" Click="OnAddFolder" />
+              <Button Content="Entfernen" Click="OnRemoveSelected" />
+              <Button Content="Erledigte entfernen" Click="OnRemoveFinished" />
+            </StackPanel>
+          </Grid>
+          <Panel Grid.Row="1" Margin="0,10,0,0">
+            <ListBox Name="FileList" ItemsSource="{Binding Files}" SelectionMode="Multiple" KeyDown="OnFileListKeyDown">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="local:FileItem">
+                  <Grid ColumnDefinitions="*,90,150,110" RowDefinitions="Auto,Auto">
+                    <StackPanel>
+                      <TextBlock Text="{Binding RelativePath}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding LocalPath}" />
+                      <TextBlock Text="{Binding TargetText}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding SizeText}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                      <ProgressBar Value="{Binding Percent}" Maximum="100" MinWidth="0" Height="6" />
+                      <TextBlock Text="{Binding ProgressText}" Classes="muted" FontSize="11" HorizontalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="3" Text="{Binding StateText}" VerticalAlignment="Center" Margin="12,0,0,0"
+                               Classes.err="{Binding IsError}" />
+                    <TextBlock Grid.Row="1" Grid.ColumnSpan="4" Text="{Binding Message}" FontSize="11" Classes="muted"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+              <ListBox.Styles>
+                <Style Selector="TextBlock.err">
+                  <Setter Property="Foreground" Value="IndianRed" />
+                  <Setter Property="FontWeight" Value="SemiBold" />
+                </Style>
+              </ListBox.Styles>
+            </ListBox>
+            <Border Name="DropHint" IsHitTestVisible="False" BorderThickness="2" CornerRadius="8"
+                    BorderBrush="{DynamicResource SystemAccentColor}" Opacity="0.6" IsVisible="False">
+              <TextBlock Text="Dateien hier ablegen" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Name="EmptyHint" IsHitTestVisible="False" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       TextAlignment="Center" FontSize="15"
+                       Text="Dateien oder Ordner hierher ziehen&#10;oder mit „＋ Dateien …“ auswählen" />
+          </Panel>
+          <CheckBox Grid.Row="2" Margin="0,8,0,0" IsChecked="{Binding Overwrite}"
+                    Content="Dateien, die es am Ziel schon gibt, überschreiben (sonst überspringen)" />
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- Fortschritt und Steuerung -->
+    <Border Classes="card" Grid.Row="2" Margin="0,12,0,0">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+        <TextBlock Grid.Row="0" Classes="muted" FontSize="12" Text="Aktuelle Datei" />
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,2,16,8">
+          <ProgressBar Value="{Binding Current.Percent, FallbackValue=0}" Maximum="100" Height="10" />
+          <TextBlock Grid.Column="1" Margin="10,0,0,0" MinWidth="230" TextAlignment="Right"
+                     Text="{Binding Current.ProgressText, FallbackValue=''}" />
+        </Grid>
+        <TextBlock Grid.Row="0" Grid.Column="0" Margin="90,0,16,0" FontSize="12" Text="{Binding CurrentName}" TextTrimming="CharacterEllipsis" />
+
+        <TextBlock Grid.Row="2" Classes="muted" FontSize="12" Text="Gesamt" />
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,2,16,0">
+          <ProgressBar Value="{Binding TotalPercent}" Maximum="100" Height="10" />
+          <TextBlock Grid.Column="1" Margin="10,0,0,0" MinWidth="230" TextAlignment="Right"
+                     Text="{Binding TotalPercent, StringFormat='{}{0:0.0} %'}" />
+        </Grid>
+        <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="16" Margin="0,4,0,0">
+          <TextBlock Text="{Binding TotalText}" />
+          <TextBlock Text="{Binding SpeedText}" Classes="muted" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Grid.RowSpan="5" Spacing="6" VerticalAlignment="Center" MinWidth="200">
+          <Button Name="StartButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Classes="accent"
+                  Content="{Binding StartButtonText}" IsEnabled="{Binding CanStart}" IsVisible="{Binding !IsUploading}"
+                  Click="OnStart" Height="38" />
+          <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Pausieren"
+                  IsVisible="{Binding IsUploading}" Click="OnPause" Height="38" />
+          <Button Name="TrayButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  Content="In den Tray verkleinern" Click="OnHideTray" />
+          <Button Name="BackgroundButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  Content="Im Hintergrund weiterlaufen" Click="OnHideBackground"
+                  ToolTip.Tip="Fenster ausblenden; Fortschritt per Benachrichtigung. Zurück per Klick auf die Benachrichtigung oder durch erneuten Programmstart." />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Statuszeile -->
+    <TextBlock Grid.Row="3" Margin="2,8,0,0" FontSize="12" Classes="muted" Text="{Binding StatusMessage}"
+               TextTrimming="CharacterEllipsis" />
+  </Grid>
+</Window>

@@ -1,0 +1,8 @@
+bin/
+obj/
+publish/
+*.zip
+*.tar.gz
+.vs/
+*.user
+*.bundle

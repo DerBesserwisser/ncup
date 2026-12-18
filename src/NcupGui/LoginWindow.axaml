@@ -1,0 +1,36 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NcupGui.LoginWindow"
+        Title="Bei Nextcloud anmelden"
+        Icon="avares://NextcloudUploader/Assets/app.png"
+        Width="520" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="20" Spacing="10">
+    <TextBlock Text="Bei Nextcloud anmelden" FontSize="18" FontWeight="SemiBold" />
+    <TextBlock Text="Adresse deiner Nextcloud" />
+    <TextBox Name="ServerBox" PlaceholderText="https://cloud.example.org" />
+    <CheckBox Name="InsecureBox" Content="Selbstsigniertes Zertifikat akzeptieren (nur im Heimnetz sinnvoll)" />
+
+    <Button Name="BrowserButton" Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+            Height="38" Content="Im Browser anmelden (empfohlen)" Click="OnBrowserLogin" />
+    <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Opacity="0.7"
+               Text="Der Browser öffnet die Anmeldeseite deiner Nextcloud. Nach „Zugriff gewähren“ legt Nextcloud automatisch ein eigenes App-Passwort für dieses Programm an. Dein normales Passwort wird nicht gespeichert." />
+
+    <Expander Header="Oder: Benutzername und App-Passwort eingeben" HorizontalAlignment="Stretch">
+      <StackPanel Spacing="8">
+        <TextBlock FontSize="12" TextWrapping="Wrap" Opacity="0.7"
+                   Text="App-Passwort anlegen: Nextcloud → Persönliche Einstellungen → Sicherheit → „Neues App-Passwort erstellen“." />
+        <TextBox Name="UserBox" PlaceholderText="Benutzername" />
+        <TextBox Name="PasswordBox" PlaceholderText="App-Passwort" PasswordChar="●" />
+        <Button Content="Anmelden" HorizontalAlignment="Right" Click="OnManualLogin" />
+      </StackPanel>
+    </Expander>
+
+    <TextBlock Name="StatusText" TextWrapping="Wrap" />
+    <ProgressBar Name="Busy" IsIndeterminate="True" IsVisible="False" />
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBlock Name="LinkText" Grid.Column="0" FontSize="11" TextWrapping="Wrap" Opacity="0.7" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Content="Abbrechen" Click="OnCancel" />
+    </Grid>
+  </StackPanel>
+</Window>
