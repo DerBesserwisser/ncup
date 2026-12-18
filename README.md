@@ -27,6 +27,11 @@ Beide nutzen dieselbe Anmeldung und dieselben Einstellungen.
   Ordner werden samt Unterordnern übertragen. Jede Datei hat einen eigenen Fortschrittsbalken.
 * **Unten: Fortschritt.** Balken für die **aktuelle Datei** und für den **Gesamt-Upload**,
   dazu Geschwindigkeit und Restzeit.
+* **Standby verhindern (optional):** Mit dem Häkchen „Standby verhindern, solange hochgeladen wird“
+  geht der Rechner während eines Uploads nicht in den Standby. Der Bildschirm darf sich trotzdem
+  abschalten. Neben dem Häkchen steht, ob die Sperre aktiv ist. Unter Windows wird das über
+  `SetThreadExecutionState` umgesetzt, unter Linux über eine systemd-logind-Sperre und unter
+  GNOME zusätzlich über den Sitzungsmanager. Die Einstellung ist standardmäßig eingeschaltet.
 * **Pausieren / Fortsetzen** jederzeit. Auch nach dem Beenden oder einem Absturz steht die Liste beim
   nächsten Start wieder da, und „Fortsetzen“ macht an derselben Stelle weiter.
 
@@ -82,7 +87,8 @@ ncup ls /Freunde                               # Ordner anzeigen
 ncup pending                                   # angefangene Uploads
 ```
 
-Optionen für `upload`: `-o/--overwrite`, `-c/--chunk-size <MB>`, `--retries <n>`, `--stall <sek>`.
+Optionen für `upload`: `-o/--overwrite`, `-c/--chunk-size <MB>`, `--retries <n>`, `--stall <sek>`,
+`-w/--keep-awake` (Standby verhindern, solange hochgeladen wird).
 Abgebrochen? Denselben Befehl noch einmal ausführen.
 
 ## Bauen
@@ -103,7 +109,7 @@ Projektaufbau:
 
 | Ordner | Inhalt |
 |---|---|
-| `src/Ncup.Core` | Nextcloud-Zugriff (WebDAV, Login Flow v2), Upload mit Fortsetzen, Einstellungen |
+| `src/Ncup.Core` | Nextcloud-Zugriff (WebDAV, Login Flow v2), Upload mit Fortsetzen, Standby-Sperre, Einstellungen |
 | `src/NcupGui` | Avalonia-Oberfläche, Tray, GNOME-Benachrichtigungen (D-Bus), Einzelinstanz |
 | `src/ncup` | Kommandozeilenprogramm |
 

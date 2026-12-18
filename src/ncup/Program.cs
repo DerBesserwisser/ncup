@@ -87,6 +87,7 @@ static void PrintHelp()
                 -c, --chunk-size <MB>  Größe der Teilstücke (Standard 10, min. 5)
                     --retries <n>      Wiederholungen pro Teilstück (Standard 10)
                     --stall <sek>      Teil neu senden, wenn sich so lange nichts tut (Standard 90)
+                -w, --keep-awake       Standby verhindern, solange hochgeladen wird
 
           ncup ls [ordner]           Inhalt eines Nextcloud-Ordners anzeigen
           ncup pending [--clear]     angefangene Uploads anzeigen / vergessen
@@ -249,6 +250,7 @@ static async Task<int> Upload(List<string> a, CancellationToken ct)
     var retries = Opt(a, "--retries");
     var stall = Opt(a, "--stall");
     bool overwrite = Flag(a, "-o", "--overwrite");
+    bool keepAwake = Flag(a, "-w", "--keep-awake");
 
     var unknown = a.FirstOrDefault(x => x.StartsWith('-') && !File.Exists(x) && !Directory.Exists(x));
     if (unknown != null) return Fail($"Unbekannte Option {unknown}");
@@ -292,6 +294,11 @@ static async Task<int> Upload(List<string> a, CancellationToken ct)
 
     var total = items.Sum(i => i.file.Length);
     Console.WriteLine($"Ziel: {target}   ({items.Count} Datei(en), {Fmt.Bytes(total)})");
+    using var sleepLock = keepAwake ? await SleepInhibitor.AcquireAsync("Upload in die Nextcloud läuft") : null;
+    if (sleepLock != null)
+        Console.WriteLine(sleepLock.IsActive
+            ? $"Standby gesperrt ({string.Join(", ", sleepLock.Mechanisms)})"
+            : "Hinweis: Standby-Sperre ist auf diesem System nicht möglich.");
     int ok = 0, skipped = 0, failed = 0;
     var createdDirs = new HashSet<string>();
     for (int i = 0; i < items.Count; i++)

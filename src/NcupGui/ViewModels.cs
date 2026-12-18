@@ -132,6 +132,7 @@ public sealed class MainViewModel : Observable
         if (Config != null)
         {
             _overwrite = Config.OverwriteExisting;
+            _preventSleep = Config.PreventSleepWhileUploading;
             _currentFolder = NextcloudClient.NormalizeRemote(Config.LastRemoteFolder);
         }
     }
@@ -286,6 +287,52 @@ public sealed class MainViewModel : Observable
         set { if (Set(ref _overwrite, value) && Config != null) { Config.OverwriteExisting = value; SaveConfig(); } }
     }
 
+    bool _preventSleep = true;
+    /// <summary>Optional: Standby verhindern, solange hochgeladen wird.</summary>
+    public bool PreventSleep
+    {
+        get => _preventSleep;
+        set
+        {
+            if (!Set(ref _preventSleep, value)) return;
+            if (Config != null) { Config.PreventSleepWhileUploading = value; SaveConfig(); }
+            _ = UpdateSleepLockAsync(); // wirkt auch mitten im Upload
+        }
+    }
+
+    SleepInhibitor? _sleepLock;
+    bool _sleepLockBusy;
+
+    string _sleepStatus = "";
+    /// <summary>Kurzinfo neben dem Häkchen, z.B. "aktiv (systemd-logind, GNOME)".</summary>
+    public string SleepStatus { get => _sleepStatus; private set => Set(ref _sleepStatus, value); }
+
+    async Task UpdateSleepLockAsync()
+    {
+        if (_sleepLockBusy) return;
+        _sleepLockBusy = true;
+        try
+        {
+            bool want = IsUploading && PreventSleep;
+            if (want && _sleepLock == null)
+            {
+                _sleepLock = await SleepInhibitor.AcquireAsync("Upload in die Nextcloud läuft");
+                SleepStatus = _sleepLock.IsActive
+                    ? $"aktiv ({string.Join(", ", _sleepLock.Mechanisms)})"
+                    : "auf diesem System nicht möglich";
+            }
+            else if (!want && _sleepLock != null)
+            {
+                _sleepLock.Dispose();
+                _sleepLock = null;
+                SleepStatus = "";
+            }
+        }
+        finally { _sleepLockBusy = false; }
+        // Falls sich der Wunsch geändert hat, während wir beschäftigt waren
+        if ((IsUploading && PreventSleep) != (_sleepLock != null)) await UpdateSleepLockAsync();
+    }
+
     // ------------------------------------------------------------ Fortschritt
 
     bool _isUploading;
@@ -361,6 +408,7 @@ public sealed class MainViewModel : Observable
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
         IsUploading = true;
+        await UpdateSleepLockAsync();
         _bytesSentThisRun = 0;
         _speedSamples.Clear();
         _timer.Start();
@@ -432,6 +480,7 @@ public sealed class MainViewModel : Observable
             _timer.Stop();
             Current = null;
             IsUploading = false;
+            await UpdateSleepLockAsync();
             RefreshProgress();
             SaveQueue();
         }

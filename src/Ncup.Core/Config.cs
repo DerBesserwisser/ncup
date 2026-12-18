@@ -23,6 +23,8 @@ public sealed class AppConfig
     public bool CloseToTrayWhileUploading { get; set; } = true;
     public bool OverwriteExisting { get; set; }
     public bool NotifyWhenFinished { get; set; } = true;
+    /// <summary>Solange hochgeladen wird, darf der Rechner nicht in den Standby gehen.</summary>
+    public bool PreventSleepWhileUploading { get; set; } = true;
 }
 
 /// <summary>Ein Eintrag der Upload-Warteschlange der GUI (wird zwischen Programmstarts gespeichert).</summary>

@@ -113,8 +113,16 @@
                        TextAlignment="Center" FontSize="15"
                        Text="Dateien oder Ordner hierher ziehen&#10;oder mit „＋ Dateien …“ auswählen" />
           </Panel>
-          <CheckBox Grid.Row="2" Margin="0,8,0,0" IsChecked="{Binding Overwrite}"
-                    Content="Dateien, die es am Ziel schon gibt, überschreiben (sonst überspringen)" />
+          <StackPanel Grid.Row="2" Margin="0,8,0,0">
+            <CheckBox IsChecked="{Binding Overwrite}"
+                      Content="Dateien, die es am Ziel schon gibt, überschreiben (sonst überspringen)" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <CheckBox IsChecked="{Binding PreventSleep}"
+                        Content="Standby verhindern, solange hochgeladen wird"
+                        ToolTip.Tip="Der Rechner geht während eines Uploads nicht in den Standby. Der Bildschirm darf sich trotzdem abschalten." />
+              <TextBlock Text="{Binding SleepStatus}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
         </Grid>
       </Border>
     </Grid>
