@@ -24,7 +24,11 @@ Beide nutzen dieselbe Anmeldung und dieselben Einstellungen.
 * **Links: Zielordner.** Ordner in der Nextcloud durchsuchen (Doppelklick öffnet), Pfad direkt
   eintippen, neuen Ordner mit **＋** anlegen. Hochgeladen wird in den geöffneten Ordner.
 * **Rechts: Dateien.** Mit „＋ Dateien …“ oder „＋ Ordner …“ auswählen oder einfach ins Fenster ziehen.
-  Ordner werden samt Unterordnern übertragen. Jede Datei hat einen eigenen Fortschrittsbalken.
+  Ordner werden samt Unterordnern übertragen. Jede Datei hat einen eigenen Fortschrittsbalken und
+  ein **✕** zum Entfernen direkt in der Zeile.
+* **Anordnung:** Der Knopf „Übereinander“ bzw. „Nebeneinander“ in der Kopfzeile stellt Zielordner und
+  Upload-Liste übereinander statt nebeneinander dar. Mit dem **Splitter** dazwischen lässt sich die
+  Aufteilung verschieben. Anordnung und Aufteilung bleiben gespeichert.
 * **Unten: Fortschritt.** Balken für die **aktuelle Datei** und für den **Gesamt-Upload**,
   dazu Geschwindigkeit und Restzeit.
 * **Standby verhindern (optional):** Mit dem Häkchen „Standby verhindern, solange hochgeladen wird“

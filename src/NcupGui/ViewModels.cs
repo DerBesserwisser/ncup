@@ -128,7 +128,8 @@ public sealed class MainViewModel : Observable
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _timer.Tick += (_, _) => RefreshProgress();
         Files.CollectionChanged += (_, _) => { RefreshProgress(); RaiseCanStart(); };
-        Config = Storage.LoadConfig();
+        // Auch ohne Anmeldung eine Konfiguration haben (z.B. für die Fensteranordnung)
+        Config = Storage.LoadConfig() ?? new AppConfig();
         if (Config != null)
         {
             _overwrite = Config.OverwriteExisting;

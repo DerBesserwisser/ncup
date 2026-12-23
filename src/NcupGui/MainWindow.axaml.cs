@@ -32,10 +32,13 @@ public partial class MainWindow : Window
         };
         UpdateLoginButton();
         UpdateHideButtons();
+        ApplyLayout();
+        Splitter.DragCompleted += (_, _) => SaveSplit();
         App.Current.TrayAvailabilityChanged += UpdateHideButtons;
 
         Opened += async (_, _) =>
         {
+            if (IsStacked) EnsureHeightForStacked();
             if (!_vm.IsLoggedIn) await ShowLoginAsync();
             else await _vm.LoadFolderAsync(_vm.CurrentFolder);
         };
@@ -82,6 +85,7 @@ public partial class MainWindow : Window
 
     public async Task RequestQuitAsync()
     {
+        SaveSplit();
         if (_vm.IsUploading)
         {
             if (App.Current.IsHidden) App.Current.ShowMainWindow();
@@ -171,6 +175,114 @@ public partial class MainWindow : Window
         _vm.Remove(FileList.SelectedItems?.OfType<FileItem>().ToList() ?? []);
 
     void OnRemoveFinished(object? s, RoutedEventArgs e) => _vm.RemoveFinished();
+
+    /// <summary>✕-Knopf direkt in einer Zeile der Upload-Liste.</summary>
+    void OnRemoveItem(object? s, RoutedEventArgs e)
+    {
+        if ((s as Control)?.DataContext is FileItem item) _vm.Remove([item]);
+        e.Handled = true; // Zeile dabei nicht auswählen
+    }
+
+    // ------------------------------------------------------------ Anordnung (nebeneinander / übereinander)
+
+    // Einfache Vektorsymbole: zwei Spalten bzw. zwei Zeilen
+    static readonly Avalonia.Media.Geometry SideIcon = Avalonia.Media.Geometry.Parse("M2,3H10V21H2Z M14,3H22V21H14Z");
+    static readonly Avalonia.Media.Geometry StackedIcon = Avalonia.Media.Geometry.Parse("M2,2H22V10H2Z M2,14H22V22H2Z");
+
+    bool IsStacked => _vm.Config?.MainLayout == "stacked";
+
+    void OnToggleLayout(object? s, RoutedEventArgs e)
+    {
+        SaveSplit();
+        var cfg = _vm.Config;
+        if (cfg == null) return;
+        cfg.MainLayout = IsStacked ? "side" : "stacked";
+        _vm.SaveConfig();
+        ApplyLayout();
+        if (IsStacked) EnsureHeightForStacked();
+    }
+
+    void ApplyLayout()
+    {
+        var cfg = _vm.Config ?? new NextcloudUploader.AppConfig();
+        bool stacked = IsStacked;
+        MainArea.RowDefinitions.Clear();
+        MainArea.ColumnDefinitions.Clear();
+
+        if (stacked)
+        {
+            var ratio = Math.Clamp(cfg.StackedFolderRatio, 0.15, 0.85);
+            MainArea.RowDefinitions.Add(new RowDefinition(ratio, GridUnitType.Star) { MinHeight = 160 });
+            MainArea.RowDefinitions.Add(new RowDefinition(12, GridUnitType.Pixel));
+            MainArea.RowDefinitions.Add(new RowDefinition(1 - ratio, GridUnitType.Star) { MinHeight = 160 });
+            Place(FolderCard, 0, 0); Place(Splitter, 1, 0); Place(SplitterGrip, 1, 0); Place(FilesCard, 2, 0);
+            Splitter.ResizeDirection = GridResizeDirection.Rows;
+            SplitterGrip.Width = 48; SplitterGrip.Height = 4;
+            FolderHint.IsVisible = false; // Platz sparen
+        }
+        else
+        {
+            var width = Math.Clamp(cfg.SideFolderWidth, 220, 900);
+            MainArea.ColumnDefinitions.Add(new ColumnDefinition(width, GridUnitType.Pixel) { MinWidth = 220 });
+            MainArea.ColumnDefinitions.Add(new ColumnDefinition(12, GridUnitType.Pixel));
+            MainArea.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star) { MinWidth = 600 });
+            Place(FolderCard, 0, 0); Place(Splitter, 0, 1); Place(SplitterGrip, 0, 1); Place(FilesCard, 0, 2);
+            Splitter.ResizeDirection = GridResizeDirection.Columns;
+            SplitterGrip.Width = 4; SplitterGrip.Height = 48;
+            FolderHint.IsVisible = true;
+        }
+
+        // Der Knopf zeigt die Anordnung, zu der er umschaltet
+        LayoutIcon.Data = stacked ? SideIcon : StackedIcon;
+        LayoutText.Text = stacked ? "Nebeneinander" : "Übereinander";
+        ToolTip.SetTip(LayoutButton, stacked
+            ? "Zielordner und Upload-Liste nebeneinander anzeigen"
+            : "Zielordner und Upload-Liste übereinander anzeigen");
+
+        static void Place(Control c, int row, int col)
+        {
+            Grid.SetRow(c, row);
+            Grid.SetColumn(c, col);
+        }
+    }
+
+    /// <summary>
+    /// Übereinander braucht mehr Höhe: Fenster vergrößern, soweit der Bildschirm Platz hat,
+    /// und dabei vollständig sichtbar halten.
+    /// </summary>
+    void EnsureHeightForStacked()
+    {
+        const double wanted = 880;
+        if (WindowState != WindowState.Normal || Height >= wanted) return;
+        var screen = Screens.ScreenFromWindow(this);
+        if (screen == null) return;
+        var area = screen.WorkingArea;
+        var scaling = screen.Scaling;
+        var maxHeight = area.Height / scaling - 40; // Platz für die Titelleiste
+        var newHeight = Math.Min(wanted, maxHeight);
+        if (newHeight <= Height) return;
+        Height = newHeight;
+        var bottom = Position.Y + (int)((newHeight + 40) * scaling);
+        if (bottom > area.Bottom)
+            Position = new PixelPoint(Position.X, Math.Max(area.Y, area.Bottom - (int)((newHeight + 40) * scaling)));
+    }
+
+    /// <summary>Aktuelle Splitter-Position in den Einstellungen merken.</summary>
+    void SaveSplit()
+    {
+        var cfg = _vm.Config;
+        if (cfg == null) return;
+        if (IsStacked && MainArea.RowDefinitions.Count == 3)
+        {
+            double a = MainArea.RowDefinitions[0].ActualHeight, b = MainArea.RowDefinitions[2].ActualHeight;
+            if (a + b > 0) cfg.StackedFolderRatio = Math.Round(a / (a + b), 3);
+        }
+        else if (!IsStacked && MainArea.ColumnDefinitions.Count == 3 && MainArea.ColumnDefinitions[0].ActualWidth > 0)
+        {
+            cfg.SideFolderWidth = Math.Round(MainArea.ColumnDefinitions[0].ActualWidth);
+        }
+        _vm.SaveConfig();
+    }
 
     void OnFileListKeyDown(object? s, KeyEventArgs e)
     {

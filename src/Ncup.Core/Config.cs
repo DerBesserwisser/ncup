@@ -25,6 +25,12 @@ public sealed class AppConfig
     public bool NotifyWhenFinished { get; set; } = true;
     /// <summary>Solange hochgeladen wird, darf der Rechner nicht in den Standby gehen.</summary>
     public bool PreventSleepWhileUploading { get; set; } = true;
+    /// <summary>Anordnung im Hauptfenster: "side" (nebeneinander) oder "stacked" (übereinander).</summary>
+    public string MainLayout { get; set; } = "side";
+    /// <summary>Breite des Ordnerbereichs in Pixeln (nebeneinander).</summary>
+    public double SideFolderWidth { get; set; } = 340;
+    /// <summary>Anteil des Ordnerbereichs an der Höhe (übereinander), 0…1.</summary>
+    public double StackedFolderRatio { get; set; } = 0.5;
 }
 
 /// <summary>Ein Eintrag der Upload-Warteschlange der GUI (wird zwischen Programmstarts gespeichert).</summary>
