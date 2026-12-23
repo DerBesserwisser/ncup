@@ -39,6 +39,8 @@ public partial class SettingsWindow : Window
                 : "Diese Desktop-Umgebung stellt keinen Tray-Bereich (StatusNotifierItem) bereit.";
         }
 
+        LayoutStacked.IsChecked = _cfg.MainLayout == "stacked";
+        LayoutSide.IsChecked = !LayoutStacked.IsChecked;
         CloseToTray.IsChecked = _cfg.CloseToTrayWhileUploading;
         CloseToTray.IsEnabled = app.TrayAvailable || app.BackgroundModeAvailable;
         NotifyFinished.IsChecked = _cfg.NotifyWhenFinished;
@@ -83,10 +85,11 @@ public partial class SettingsWindow : Window
     void OnSave(object? s, RoutedEventArgs e)
     {
         _cfg.MinimizeAction = MinTray.IsChecked == true ? "tray" : MinBackground.IsChecked == true ? "background" : "none";
+        _cfg.MainLayout = LayoutStacked.IsChecked == true ? "stacked" : "side";
         _cfg.CloseToTrayWhileUploading = CloseToTray.IsChecked == true;
         _cfg.NotifyWhenFinished = NotifyFinished.IsChecked == true;
         _cfg.ChunkSizeMb = (int)(ChunkSize.Value ?? 10);
-        if (_vm.Config != null) Storage.SaveConfig(_cfg);
+        Storage.SaveConfig(_cfg);
         Close();
     }
 

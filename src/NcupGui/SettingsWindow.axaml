@@ -8,6 +8,12 @@
   <StackPanel Margin="20" Spacing="12">
     <TextBlock Text="Einstellungen" FontSize="18" FontWeight="SemiBold" />
 
+    <TextBlock Text="Anordnung von Zielordner und Upload-Liste" FontWeight="SemiBold" />
+    <StackPanel Orientation="Horizontal" Spacing="16" Margin="8,0,0,0">
+      <RadioButton Name="LayoutSide" GroupName="layout" Content="Nebeneinander" />
+      <RadioButton Name="LayoutStacked" GroupName="layout" Content="Übereinander" />
+    </StackPanel>
+
     <TextBlock Text="Beim Minimieren des Fensters" FontWeight="SemiBold" />
     <StackPanel Spacing="4" Margin="8,0,0,0">
       <RadioButton Name="MinNone" GroupName="min" Content="Normal minimieren (Taskleiste / Dock)" />

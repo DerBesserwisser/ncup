@@ -39,8 +39,10 @@ public sealed class QueueEntry
     public string LocalPath { get; set; } = "";
     /// <summary>Pfad relativ zum Zielordner, z.B. "Urlaub/bild1.jpg".</summary>
     public string RelativePath { get; set; } = "";
-    /// <summary>Zielordner; leer = wird beim Start des Uploads festgelegt.</summary>
+    /// <summary>Zielordner (wird beim Hinzufügen festgelegt; leer nur bei alten Einträgen).</summary>
     public string? TargetFolder { get; set; }
+    /// <summary>Upload wurde schon begonnen (wird fortgesetzt). null = Eintrag aus älterer Version.</summary>
+    public bool? Started { get; set; }
 }
 
 public sealed class UploadState

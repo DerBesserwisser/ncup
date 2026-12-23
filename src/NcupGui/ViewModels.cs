@@ -42,7 +42,20 @@ public sealed class FileItem : Observable
     string? _target;
     /// <summary>Zielordner (wird beim Start des Uploads festgelegt, danach bleibt er für das Fortsetzen fix).</summary>
     public string? Target { get => _target; set { if (Set(ref _target, value)) Raise(nameof(TargetText)); } }
-    public string TargetText => _target == null ? "" : "→ " + NextcloudClient.NormalizeRemote(_target + "/" + RelativePath);
+    public string TargetText => _target == null
+        ? "→ Ziel wird beim Start festgelegt"
+        : "→ " + NextcloudClient.NormalizeRemote(_target + "/" + RelativePath);
+
+    bool _started;
+    /// <summary>Upload wurde begonnen – Ziel ist dann fest, damit das Fortsetzen funktioniert.</summary>
+    public bool Started
+    {
+        get => _started;
+        set { if (Set(ref _started, value)) Raise(nameof(CanChangeTarget)); }
+    }
+
+    /// <summary>Ziel darf nur geändert werden, solange noch nichts hochgeladen wurde.</summary>
+    public bool CanChangeTarget => !_started && _state == FileState.Waiting;
 
     FileState _state;
     public FileState State
@@ -52,6 +65,7 @@ public sealed class FileItem : Observable
         {
             if (!Set(ref _state, value)) return;
             Raise(nameof(StateText)); Raise(nameof(IsActive)); Raise(nameof(IsError)); Raise(nameof(IsFinished));
+            Raise(nameof(CanChangeTarget));
             if (value is FileState.Done or FileState.Skipped) Done = Size;
         }
     }
@@ -88,7 +102,8 @@ public sealed class FileItem : Observable
     /// <summary>Vom Upload-Thread gesetzter Rohwert, den der UI-Timer übernimmt.</summary>
     internal long RawDone;
 
-    public QueueEntry ToEntry() => new() { LocalPath = LocalPath, RelativePath = RelativePath, TargetFolder = Target };
+    public QueueEntry ToEntry() => new()
+        { LocalPath = LocalPath, RelativePath = RelativePath, TargetFolder = Target, Started = Started };
 }
 
 public sealed class RemoteEntry(DavEntry e)
@@ -166,11 +181,8 @@ public sealed class MainViewModel : Observable
         {
             if (!Set(ref _currentFolder, NextcloudClient.NormalizeRemote(value))) return;
             if (Config != null) { Config.LastRemoteFolder = _currentFolder; SaveConfig(); }
-            Raise(nameof(TargetText));
         }
     }
-
-    public string TargetText => $"Hochladen nach:  {_currentFolder}";
 
     bool _isLoadingFolder;
     public bool IsLoadingFolder { get => _isLoadingFolder; set => Set(ref _isLoadingFolder, value); }
@@ -224,20 +236,22 @@ public sealed class MainViewModel : Observable
 
     public void AddPaths(IEnumerable<string> paths)
     {
-        var known = Files.Select(f => f.LocalPath + "|" + f.RelativePath).ToHashSet();
+        // Neue Dateien gehen in den gerade geöffneten Ordner. Dieselbe Datei darf in verschiedene Ordner.
+        var target = CurrentFolder;
+        var known = Files.Select(Key).ToHashSet();
         foreach (var p in paths)
         {
             try
             {
                 var full = Path.GetFullPath(p);
                 if (File.Exists(full))
-                    Add(new FileItem(full, Path.GetFileName(full), null));
+                    Add(new FileItem(full, Path.GetFileName(full), target));
                 else if (Directory.Exists(full))
                 {
                     var dir = new DirectoryInfo(full);
                     foreach (var f in dir.EnumerateFiles("*", SearchOption.AllDirectories).OrderBy(f => f.FullName))
                         Add(new FileItem(f.FullName,
-                            dir.Name + "/" + Path.GetRelativePath(full, f.FullName).Replace('\\', '/'), null));
+                            dir.Name + "/" + Path.GetRelativePath(full, f.FullName).Replace('\\', '/'), target));
                 }
             }
             catch (Exception ex) { StatusMessage = $"Kann '{p}' nicht hinzufügen: {ex.Message}"; }
@@ -246,7 +260,22 @@ public sealed class MainViewModel : Observable
 
         void Add(FileItem item)
         {
-            if (known.Add(item.LocalPath + "|" + item.RelativePath)) Files.Add(item);
+            if (known.Add(Key(item))) Files.Add(item);
+        }
+
+        static string Key(FileItem f) =>
+            f.LocalPath + "|" + NextcloudClient.NormalizeRemote(f.Target + "/" + f.RelativePath);
+    }
+
+    /// <summary>Noch nicht begonnenen Dateien einen anderen Zielordner geben.</summary>
+    public void ChangeTarget(IEnumerable<FileItem> items, string folder)
+    {
+        int n = 0;
+        foreach (var i in items.Where(i => i.CanChangeTarget).ToList()) { i.Target = folder; n++; }
+        if (n > 0)
+        {
+            StatusMessage = $"{n} Datei(en) werden nach {folder} hochgeladen.";
+            SaveQueue();
         }
     }
 
@@ -268,7 +297,9 @@ public sealed class MainViewModel : Observable
         {
             if (!File.Exists(e.LocalPath)) continue;
             var item = new FileItem(e.LocalPath, e.RelativePath, e.TargetFolder);
-            if (e.TargetFolder != null) item.State = FileState.Paused; // angefangen → wird fortgesetzt
+            // Ältere Versionen haben das Ziel erst beim Start gesetzt: Ziel vorhanden = begonnen
+            item.Started = e.Started ?? e.TargetFolder != null;
+            if (item.Started) item.State = FileState.Paused; // wird fortgesetzt
             Files.Add(item);
         }
     }
@@ -442,6 +473,8 @@ public sealed class MainViewModel : Observable
 
                 Current = item;
                 item.State = FileState.Uploading;
+                item.Started = true;
+                SaveQueue();
                 item.RawDone = 0;
                 item.Done = 0;
                 StatusMessage = $"Lade hoch: {item.RelativePath}";

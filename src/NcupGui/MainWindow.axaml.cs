@@ -116,7 +116,14 @@ public partial class MainWindow : Window
 
     async void OnSettings(object? s, RoutedEventArgs e)
     {
+        SaveSplit(); // aktuelle Aufteilung merken, bevor die Anordnung evtl. wechselt
+        var wasStacked = IsStacked;
         await new SettingsWindow(_vm).ShowDialog(this);
+        if (wasStacked != IsStacked)
+        {
+            ApplyLayout();
+            if (IsStacked) EnsureHeightForStacked();
+        }
         await App.Current.InitTrayAsync();
     }
 
@@ -176,6 +183,16 @@ public partial class MainWindow : Window
 
     void OnRemoveFinished(object? s, RoutedEventArgs e) => _vm.RemoveFinished();
 
+    /// <summary>Ordner-Knopf in einer Zeile: Datei in den gerade geöffneten Ordner hochladen.</summary>
+    void OnChangeTargetItem(object? s, RoutedEventArgs e)
+    {
+        if ((s as Control)?.DataContext is FileItem item) _vm.ChangeTarget([item], _vm.CurrentFolder);
+        e.Handled = true;
+    }
+
+    void OnChangeTargetSelected(object? s, RoutedEventArgs e) =>
+        _vm.ChangeTarget(FileList.SelectedItems?.OfType<FileItem>().ToList() ?? [], _vm.CurrentFolder);
+
     /// <summary>✕-Knopf direkt in einer Zeile der Upload-Liste.</summary>
     void OnRemoveItem(object? s, RoutedEventArgs e)
     {
@@ -185,22 +202,7 @@ public partial class MainWindow : Window
 
     // ------------------------------------------------------------ Anordnung (nebeneinander / übereinander)
 
-    // Einfache Vektorsymbole: zwei Spalten bzw. zwei Zeilen
-    static readonly Avalonia.Media.Geometry SideIcon = Avalonia.Media.Geometry.Parse("M2,3H10V21H2Z M14,3H22V21H14Z");
-    static readonly Avalonia.Media.Geometry StackedIcon = Avalonia.Media.Geometry.Parse("M2,2H22V10H2Z M2,14H22V22H2Z");
-
     bool IsStacked => _vm.Config?.MainLayout == "stacked";
-
-    void OnToggleLayout(object? s, RoutedEventArgs e)
-    {
-        SaveSplit();
-        var cfg = _vm.Config;
-        if (cfg == null) return;
-        cfg.MainLayout = IsStacked ? "side" : "stacked";
-        _vm.SaveConfig();
-        ApplyLayout();
-        if (IsStacked) EnsureHeightForStacked();
-    }
 
     void ApplyLayout()
     {
@@ -231,13 +233,6 @@ public partial class MainWindow : Window
             SplitterGrip.Width = 4; SplitterGrip.Height = 48;
             FolderHint.IsVisible = true;
         }
-
-        // Der Knopf zeigt die Anordnung, zu der er umschaltet
-        LayoutIcon.Data = stacked ? SideIcon : StackedIcon;
-        LayoutText.Text = stacked ? "Nebeneinander" : "Übereinander";
-        ToolTip.SetTip(LayoutButton, stacked
-            ? "Zielordner und Upload-Liste nebeneinander anzeigen"
-            : "Zielordner und Upload-Liste übereinander anzeigen");
 
         static void Place(Control c, int row, int col)
         {
