@@ -27,6 +27,8 @@ public sealed class AppConfig
     public bool PreventSleepWhileUploading { get; set; } = true;
     /// <summary>Anordnung im Hauptfenster: "side" (nebeneinander) oder "stacked" (übereinander).</summary>
     public string MainLayout { get; set; } = "side";
+    /// <summary>Statuszeile am unteren Fensterrand anzeigen.</summary>
+    public bool ShowStatusBar { get; set; } = true;
     /// <summary>Breite des Ordnerbereichs in Pixeln (nebeneinander).</summary>
     public double SideFolderWidth { get; set; } = 340;
     /// <summary>Anteil des Ordnerbereichs an der Höhe (übereinander), 0…1.</summary>

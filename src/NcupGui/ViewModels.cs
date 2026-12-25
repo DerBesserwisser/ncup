@@ -350,8 +350,8 @@ public sealed class MainViewModel : Observable
             {
                 _sleepLock = await SleepInhibitor.AcquireAsync("Upload in die Nextcloud läuft");
                 SleepStatus = _sleepLock.IsActive
-                    ? $"aktiv ({string.Join(", ", _sleepLock.Mechanisms)})"
-                    : "auf diesem System nicht möglich";
+                    ? $"Standby gesperrt ({string.Join(", ", _sleepLock.Mechanisms)})"
+                    : "Standby-Sperre nicht möglich";
             }
             else if (!want && _sleepLock != null)
             {

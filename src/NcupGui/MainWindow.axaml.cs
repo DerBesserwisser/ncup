@@ -31,10 +31,9 @@ public partial class MainWindow : Window
             if (e.PropertyName == nameof(MainViewModel.IsLoggedIn)) UpdateLoginButton();
         };
         UpdateLoginButton();
-        UpdateHideButtons();
         ApplyLayout();
+        StatusBar.IsVisible = _vm.Config?.ShowStatusBar ?? true;
         Splitter.DragCompleted += (_, _) => SaveSplit();
-        App.Current.TrayAvailabilityChanged += UpdateHideButtons;
 
         Opened += async (_, _) =>
         {
@@ -45,15 +44,6 @@ public partial class MainWindow : Window
     }
 
     void UpdateLoginButton() => LoginButton.Content = _vm.IsLoggedIn ? "Konto wechseln …" : "Anmelden …";
-
-    void UpdateHideButtons()
-    {
-        var app = App.Current;
-        TrayButton.IsVisible = app.TrayAvailable;
-        // GNOME-Alternative: immer anbieten, wenn Benachrichtigungen gehen und es kein Tray gibt,
-        // unter GNOME zusätzlich auch dann, wenn ein Tray (AppIndicator-Erweiterung) vorhanden ist.
-        BackgroundButton.IsVisible = app.BackgroundModeAvailable && (!app.TrayAvailable || DesktopIntegration.IsGnome);
-    }
 
     // ------------------------------------------------------------ Fensterverhalten
 
@@ -98,8 +88,6 @@ public partial class MainWindow : Window
         await App.Current.QuitAsync();
     }
 
-    void OnHideTray(object? s, RoutedEventArgs e) => App.Current.HideMainWindow(HideMode.Tray);
-    void OnHideBackground(object? s, RoutedEventArgs e) => App.Current.HideMainWindow(HideMode.Background);
 
     // ------------------------------------------------------------ Anmeldung / Einstellungen
 
@@ -119,6 +107,7 @@ public partial class MainWindow : Window
         SaveSplit(); // aktuelle Aufteilung merken, bevor die Anordnung evtl. wechselt
         var wasStacked = IsStacked;
         await new SettingsWindow(_vm).ShowDialog(this);
+        StatusBar.IsVisible = _vm.Config?.ShowStatusBar ?? true;
         if (wasStacked != IsStacked)
         {
             ApplyLayout();

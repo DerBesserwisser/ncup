@@ -32,19 +32,27 @@ Beide nutzen dieselbe Anmeldung und dieselben Einstellungen.
 * **Anordnung:** In den Einstellungen lassen sich Zielordner und Upload-Liste
   übereinander statt nebeneinander anordnen. Mit dem **Splitter** dazwischen lässt sich die
   Aufteilung verschieben. Anordnung und Aufteilung bleiben gespeichert.
-* **Unten: Fortschritt.** Balken für die **aktuelle Datei** und für den **Gesamt-Upload**,
-  dazu Geschwindigkeit und Restzeit.
-* **Standby verhindern (optional):** Mit dem Häkchen „Standby verhindern, solange hochgeladen wird“
-  geht der Rechner während eines Uploads nicht in den Standby. Der Bildschirm darf sich trotzdem
-  abschalten. Neben dem Häkchen steht, ob die Sperre aktiv ist. Unter Windows wird das über
-  `SetThreadExecutionState` umgesetzt, unter Linux über eine systemd-logind-Sperre und unter
-  GNOME zusätzlich über den Sitzungsmanager. Die Einstellung ist standardmäßig eingeschaltet.
+* **Unten: Gesamtfortschritt** mit Geschwindigkeit und Restzeit. Den Fortschritt der einzelnen
+  Dateien zeigt die Upload-Liste.
+* **Statuszeile** am unteren Fensterrand: aktuelle Meldung, dazu Hinweise wie „Überschreiben aktiv“
+  oder „Standby gesperrt“. Sie lässt sich in den Einstellungen ausblenden (unter GNOME sind
+  Statuszeilen unüblich).
+* **Einstellungen → Hochladen:**
+  * *Vorhandene Dateien überschreiben* (sonst werden sie übersprungen; Dateien mit gleicher Größe
+    und gleichem Zeitstempel gelten als schon hochgeladen und werden immer übersprungen).
+  * *Standby verhindern, solange hochgeladen wird:* Der Rechner geht während eines Uploads nicht in
+    den Standby, der Bildschirm darf sich trotzdem abschalten. Unter Windows über
+    `SetThreadExecutionState`, unter Linux über eine systemd-logind-Sperre und unter GNOME
+    zusätzlich über den Sitzungsmanager. Standardmäßig eingeschaltet.
 * **Pausieren / Fortsetzen** jederzeit. Auch nach dem Beenden oder einem Absturz steht die Liste beim
   nächsten Start wieder da, und „Fortsetzen“ macht an derselben Stelle weiter.
 
 ### Tray bzw. Hintergrund
 
-* **Windows:** „In den Tray verkleinern“ legt das Programm als Symbol in den Infobereich.
+Gesteuert wird das in den Einstellungen unter „Beim Minimieren des Fensters“ und über die Option,
+dass der Schließen-Knopf während eines Uploads das Fenster nur ausblendet.
+
+* **Windows:** Beim Minimieren landet das Programm als Symbol im Infobereich.
   Ein Klick auf das Symbol holt das Fenster zurück. Das Kontextmenü bietet Anzeigen, Pausieren/Fortsetzen und Beenden.
   Das Symbol wird orange, solange ein Upload läuft, und der Tooltip zeigt den Fortschritt.
 * **Linux mit Tray** (KDE, XFCE, Cinnamon, MATE, Ubuntu-GNOME mit AppIndicator): genauso.
@@ -55,8 +63,6 @@ Beide nutzen dieselbe Anmeldung und dieselben Einstellungen.
   Programms. Unter GNOME wird diese Möglichkeit auch angeboten, wenn ein Tray vorhanden ist.
   Wer unter GNOME ein Tray-Symbol möchte, installiert die Erweiterung
   „AppIndicator and KStatusNotifierItem Support“ (`gnome-shell-extension-appindicator`).
-* In den **Einstellungen** lässt sich festlegen, was beim Minimieren passiert (normal / Tray / Hintergrund)
-  und ob der Schließen-Knopf während eines Uploads das Fenster nur ausblendet.
 * Linux: In den Einstellungen legt **„Menüeintrag anlegen“** einen Eintrag in der Anwendungsübersicht an,
   mit Symbol.
 

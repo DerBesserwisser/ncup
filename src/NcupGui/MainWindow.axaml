@@ -9,7 +9,37 @@
         WindowStartupLocation="CenterScreen"
         DragDrop.AllowDrop="True">
 
-  <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="14">
+  <DockPanel>
+
+  <!-- Statuszeile (in den Einstellungen abschaltbar) -->
+  <Border Name="StatusBar" DockPanel.Dock="Bottom" BorderBrush="#40808080" BorderThickness="0,1,0,0"
+          Background="#0C808080" Padding="14,4">
+    <Grid ColumnDefinitions="*,Auto,Auto">
+      <TextBlock FontSize="12" Text="{Binding StatusMessage}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+      <Border Grid.Column="1" Classes="seg" IsVisible="{Binding Overwrite}">
+        <TextBlock Text="Überschreiben aktiv" ToolTip.Tip="Vorhandene Dateien am Ziel werden ersetzt (Einstellungen)" />
+      </Border>
+      <Border Grid.Column="2" Classes="seg"
+              IsVisible="{Binding SleepStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Text="{Binding SleepStatus}" />
+      </Border>
+    </Grid>
+    <Border.Styles>
+      <Style Selector="Border.seg">
+        <Setter Property="BorderBrush" Value="#40808080" />
+        <Setter Property="BorderThickness" Value="1,0,0,0" />
+        <Setter Property="Padding" Value="10,0,0,0" />
+        <Setter Property="Margin" Value="10,0,0,0" />
+      </Style>
+      <Style Selector="Border.seg > TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Opacity" Value="0.75" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+      </Style>
+    </Border.Styles>
+  </Border>
+
+  <Grid RowDefinitions="Auto,*,Auto" Margin="14">
 
     <!-- Kopfzeile -->
     <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,12">
@@ -147,59 +177,34 @@
                        TextAlignment="Center" FontSize="15"
                        Text="Dateien oder Ordner hierher ziehen&#10;oder mit „＋ Dateien …“ auswählen" />
           </Panel>
-          <StackPanel Grid.Row="2" Margin="0,8,0,0">
-            <CheckBox IsChecked="{Binding Overwrite}"
-                      Content="Dateien, die es am Ziel schon gibt, überschreiben (sonst überspringen)" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <CheckBox IsChecked="{Binding PreventSleep}"
-                        Content="Standby verhindern, solange hochgeladen wird"
-                        ToolTip.Tip="Der Rechner geht während eines Uploads nicht in den Standby. Der Bildschirm darf sich trotzdem abschalten." />
-              <TextBlock Text="{Binding SleepStatus}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
-            </StackPanel>
-          </StackPanel>
         </Grid>
       </Border>
     </Grid>
 
     <!-- Fortschritt und Steuerung -->
     <Border Classes="card" Grid.Row="2" Margin="0,12,0,0">
-      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
-        <TextBlock Grid.Row="0" Classes="muted" FontSize="12" Text="Aktuelle Datei" />
-        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,2,16,8">
-          <ProgressBar Value="{Binding Current.Percent, FallbackValue=0}" Maximum="100" Height="10" />
-          <TextBlock Grid.Column="1" Margin="10,0,0,0" MinWidth="230" TextAlignment="Right"
-                     Text="{Binding Current.ProgressText, FallbackValue=''}" />
-        </Grid>
-        <TextBlock Grid.Row="0" Grid.Column="0" Margin="90,0,16,0" FontSize="12" Text="{Binding CurrentName}" TextTrimming="CharacterEllipsis" />
-
-        <TextBlock Grid.Row="2" Classes="muted" FontSize="12" Text="Gesamt" />
-        <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,2,16,0">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+        <TextBlock Grid.Row="0" Classes="muted" FontSize="12" Text="Gesamtfortschritt" />
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,2,16,0">
           <ProgressBar Value="{Binding TotalPercent}" Maximum="100" Height="10" />
           <TextBlock Grid.Column="1" Margin="10,0,0,0" MinWidth="230" TextAlignment="Right"
                      Text="{Binding TotalPercent, StringFormat='{}{0:0.0} %'}" />
         </Grid>
-        <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="16" Margin="0,4,0,0">
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="16" Margin="0,4,0,0">
           <TextBlock Text="{Binding TotalText}" />
           <TextBlock Text="{Binding SpeedText}" Classes="muted" />
         </StackPanel>
 
-        <StackPanel Grid.Column="1" Grid.RowSpan="5" Spacing="6" VerticalAlignment="Center" MinWidth="200">
+        <StackPanel Grid.Column="1" Grid.RowSpan="3" Spacing="6" VerticalAlignment="Center" MinWidth="200">
           <Button Name="StartButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Classes="accent"
                   Content="{Binding StartButtonText}" IsEnabled="{Binding CanStart}" IsVisible="{Binding !IsUploading}"
                   Click="OnStart" Height="38" />
           <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Pausieren"
                   IsVisible="{Binding IsUploading}" Click="OnPause" Height="38" />
-          <Button Name="TrayButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                  Content="In den Tray verkleinern" Click="OnHideTray" />
-          <Button Name="BackgroundButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                  Content="Im Hintergrund weiterlaufen" Click="OnHideBackground"
-                  ToolTip.Tip="Fenster ausblenden; Fortschritt per Benachrichtigung. Zurück per Klick auf die Benachrichtigung oder durch erneuten Programmstart." />
         </StackPanel>
       </Grid>
     </Border>
 
-    <!-- Statuszeile -->
-    <TextBlock Grid.Row="3" Margin="2,8,0,0" FontSize="12" Classes="muted" Text="{Binding StatusMessage}"
-               TextTrimming="CharacterEllipsis" />
   </Grid>
+  </DockPanel>
 </Window>

@@ -39,6 +39,9 @@ public partial class SettingsWindow : Window
                 : "Diese Desktop-Umgebung stellt keinen Tray-Bereich (StatusNotifierItem) bereit.";
         }
 
+        OverwriteBox.IsChecked = vm.Overwrite;
+        PreventSleepBox.IsChecked = vm.PreventSleep;
+        StatusBarBox.IsChecked = _cfg.ShowStatusBar;
         LayoutStacked.IsChecked = _cfg.MainLayout == "stacked";
         LayoutSide.IsChecked = !LayoutStacked.IsChecked;
         CloseToTray.IsChecked = _cfg.CloseToTrayWhileUploading;
@@ -86,6 +89,10 @@ public partial class SettingsWindow : Window
     {
         _cfg.MinimizeAction = MinTray.IsChecked == true ? "tray" : MinBackground.IsChecked == true ? "background" : "none";
         _cfg.MainLayout = LayoutStacked.IsChecked == true ? "stacked" : "side";
+        _cfg.ShowStatusBar = StatusBarBox.IsChecked == true;
+        // Über das ViewModel setzen: speichert und wirkt sofort (Standby-Sperre auch mitten im Upload)
+        _vm.Overwrite = OverwriteBox.IsChecked == true;
+        _vm.PreventSleep = PreventSleepBox.IsChecked == true;
         _cfg.CloseToTrayWhileUploading = CloseToTray.IsChecked == true;
         _cfg.NotifyWhenFinished = NotifyFinished.IsChecked == true;
         _cfg.ChunkSizeMb = (int)(ChunkSize.Value ?? 10);
